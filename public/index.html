@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watchbook</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --paper: #f7f5f0;
+  --surface: #fffdf8;
+  --ink: #171614;
+  --muted: #716d66;
+  --line: #dfd9cd;
+  --accent: #8f4d2f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 253, 248, 0.92), rgba(247, 245, 240, 0.96)),
+    var(--paper);
+  color: var(--ink);
+  font-family: "Inter", Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-height: 44px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid rgba(223, 217, 205, 0.82);
+  background: rgba(247, 245, 240, 0.88);
+  backdrop-filter: blur(18px);
+}
+
+.topbar-inner {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 720px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 28px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wordmark-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.search-shell {
+  position: relative;
+  width: 100%;
+}
+
+.search-control {
+  width: 100%;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 rgba(23, 22, 20, 0.04);
+}
+
+.search-icon {
+  position: absolute;
+  left: 20px;
+  top: 27px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+#movieInput {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px 0 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+#movieInput::placeholder {
+  color: #958f86;
+}
+
+.search-control:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(143, 77, 47, 0.11);
+}
+
+.search-button,
+.quiet-button,
+.movie-info button {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.search-button {
+  padding: 0 18px;
+  background: var(--accent);
+  color: #fffdf8;
+}
+
+.search-button:hover {
+  background: #7e4329;
+}
+
+#results {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  max-height: min(68vh, 560px);
+  overflow: auto;
+  display: none;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.98);
+  box-shadow: 0 18px 42px rgba(23, 22, 20, 0.12);
+}
+
+#results:not(:empty) {
+  display: grid;
+  gap: 6px;
+}
+
+.shell {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 72px 0 96px;
+}
+
+.intro {
+  max-width: 740px;
+  margin-bottom: 48px;
+}
+
+.eyebrow {
+  margin: 0 0 16px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-title {
+  margin: 0;
+  max-width: 700px;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(48px, 9vw, 92px);
+  font-weight: 400;
+  line-height: 0.94;
+}
+
+.page-subtitle {
+  max-width: 580px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.7;
+}
+
+.watchlist-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.watchlist-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.watchlist-note {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.quiet-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.quiet-button:hover {
+  border-color: rgba(143, 77, 47, 0.44);
+  color: var(--accent);
+  background: rgba(255, 253, 248, 0.7);
+}
+
+.shuffle-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#randomMovie {
+  margin-bottom: 22px;
+}
+
+#randomMovie:empty {
+  display: none;
+}
+
+#watchlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+}
+
+#watchlist:empty {
+  display: block;
+  min-height: 190px;
+  padding: 42px 28px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.58);
+}
+
+#watchlist:empty::before {
+  content: "Your watchlist is empty.";
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+#watchlist:empty::after {
+  content: "Search for a movie above, then add it here when it is worth keeping.";
+  display: block;
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.movie-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.78);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.movie-card:hover {
+  border-color: rgba(143, 77, 47, 0.5);
+  background: var(--surface);
+  transform: translateY(-2px);
+}
+
+#watchlist .movie-card {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 15px;
+  padding: 12px;
+}
+
+.movie-card img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  display: block;
+  border-radius: 10px;
+  background: #ede8de;
+  object-fit: cover;
+}
+
+.movie-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.movie-info h3 {
+  margin: 1px 0 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.28;
+}
+
+.movie-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.movie-info p + p {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid rgba(143, 77, 47, 0.22);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.movie-info button {
+  width: 100%;
+  margin-top: auto;
+  padding: 0 14px;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.movie-info button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(143, 77, 47, 0.07);
+}
+
+#results .movie-card {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px;
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+}
+
+#results .movie-card:hover {
+  border-color: transparent;
+  background: rgba(247, 245, 240, 0.9);
+  transform: none;
+}
+
+#results .movie-card img {
+  border-radius: 8px;
+}
+
+#results .movie-info h3 {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+#results .movie-info p {
+  font-size: 12px;
+}
+
+#results .movie-info button {
+  width: auto;
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 12px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf8;
+}
+
+#results .movie-info button:hover {
+  background: #7e4329;
+  color: #fffdf8;
+}
+
+#randomMovie .movie-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px;
+  border-color: rgba(143, 77, 47, 0.36);
+  background:
+    linear-gradient(90deg, rgba(143, 77, 47, 0.12), rgba(255, 253, 248, 0.82) 38%),
+    var(--surface);
+}
+
+#randomMovie .movie-card::before {
+  content: "Random pick";
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#randomMovie .movie-info {
+  justify-content: center;
+  padding-right: 112px;
+}
+
+#randomMovie .movie-info h3 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.search-shell::after {
+  content: "";
+  display: none;
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  right: 102px;
+  top: 18px;
+  border: 2px solid rgba(143, 77, 47, 0.22);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.search-shell[aria-busy="true"]::after {
+  display: block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar-inner {
+    width: min(100% - 28px, 1120px);
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .wordmark {
+    justify-content: flex-start;
+  }
+
+  .search-control {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .search-button {
+    width: 100%;
+  }
+
+  .search-icon {
+    top: 27px;
+  }
+
+  .shell {
+    width: min(100% - 28px, 1120px);
+    padding: 48px 0 72px;
+  }
+
+  .intro {
+    margin-bottom: 38px;
+  }
+
+  .watchlist-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .quiet-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #watchlist {
+    grid-template-columns: 1fr;
+  }
+
+  #watchlist .movie-card,
+  #randomMovie .movie-card {
+    grid-template-columns: 82px minmax(0, 1fr);
+  }
+
+  #randomMovie .movie-card::before {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #randomMovie .movie-card img {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #randomMovie .movie-info {
+    grid-column: 2;
+    grid-row: 2;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  #watchlist .movie-card,
+  #randomMovie .movie-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .movie-info h3 {
+    font-size: 15px;
+  }
+
+  #results .movie-card {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+}
+</style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark" aria-label="Watchbook">
+        <span class="wordmark-mark">M</span>
+        <span>Watchbook</span>
+      </div>
+
+      <div class="search-shell">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m21 21-4.35-4.35m2.35-5.15a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="search-control">
+          <input id="movieInput" type="search" placeholder="Search a movie to add..." autocomplete="off">
+          <button class="search-button" type="button" onclick="searchMovie()">Search</button>
+        </div>
+        <div id="results" aria-live="polite"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Calm movie planning</p>
+      <h1 class="page-title" id="page-title">A quieter place to keep the next film.</h1>
+      <p class="page-subtitle">Search, save, delete, or let the list choose for you. Nothing else gets in the way.</p>
+    </section>
+
+    <section aria-labelledby="watchlist-title">
+      <div class="watchlist-head">
+        <div>
+          <h2 class="watchlist-title" id="watchlist-title">Watchlist</h2>
+          <p class="watchlist-note">Saved movies appear here in the order they were added.</p>
+        </div>
+
+        <button class="quiet-button" type="button" onclick="pickRandomMovie()" title="Pick random movie">
+          <svg class="shuffle-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M16 3h5v5M4 7h3.5c2.7 0 4.1 2.1 5.4 5 1.3 2.9 2.7 5 5.6 5H21M21 16v5h-5M4 17h3.5c1.4 0 2.4-.6 3.2-1.6M15.3 8.6c.8-1 1.8-1.6 3.2-1.6H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Pick random
+        </button>
+      </div>
+
+      <div id="randomMovie" aria-live="polite"></div>
+      <div id="watchlist"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
