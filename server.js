@@ -13,6 +13,14 @@ mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('MongoDB connected'))
   .catch(err => console.error(err));
 
-app.get('/', (req, res) => res.send('API running'));
+const path = require('path');
 
-app.listen(process.env.PORT, () => console.log(`Server on port ${process.env.PORT}`));
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server on port ${PORT}`);
+});
